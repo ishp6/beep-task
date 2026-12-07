@@ -45,3 +45,14 @@ def dedupe(jobs):
 def fresher_feed(jobs):
     """Filter before dedupe, so a senior post can't shadow a fresher one."""
     return [dict(j, city=normalize_city(j["city"])) for j in dedupe(filter(is_fresher, jobs))]
+
+def search(jobs, city=None, role_contains=None, fresher_only=True):
+    """Deduped feed, filtered by city (aliases ok) and title substring (any case), newest first."""
+    out = fresher_feed(jobs) if fresher_only else [dict(j, city=normalize_city(j["city"])) for j in dedupe(jobs)]
+    if city and city.strip():
+        c = normalize_city(city)
+        out = [j for j in out if j["city"] == c]
+    if role_contains and role_contains.strip():
+        q = role_contains.strip().casefold()
+        out = [j for j in out if q in j["title"].casefold()]
+    return sorted(out, key=lambda j: j["posted_on"], reverse=True)  # ISO dates sort as strings

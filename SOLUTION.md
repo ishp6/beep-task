@@ -19,6 +19,11 @@ How the 206 comes about: 224 rows qualify as fresher. Dedupe removes 18, and all
 - Only `utm_*` params are removed from the URL. Real params such as `?id=` still tell posts apart.
 - `dedupe` uses `j.get("url", "")`, so dicts with no `url` (as some hidden tests may pass) still work.
 
+## Issue 2: `search()` and `GET /jobs`
+- `search(jobs, city, role_contains, fresher_only=True)` reuses `fresher_feed`, `dedupe` and `normalize_city`. City matching follows aliases and ignores case (`BANGALORE` matches Bengaluru, and `Navi Mumbai` matches Mumbai). The title filter is a case-insensitive substring match. Results are sorted by `posted_on`, newest first. A blank `city` or `q` means no filter. With `fresher_only=False` the results are still deduplicated.
+- `jobfeed/server.py` uses only the standard-library `http.server`. Start it with `python -m jobfeed.server [port]`; it listens on 127.0.0.1 only. `GET /jobs?city=&q=` returns JSON. Any other path returns `404 {"error": "not found"}`. The data file is loaded from the module's own location, so the working directory no longer matters.
+- `fresher_only` is not exposed as a URL parameter because the spec doesn't ask for it.
+
 ## Data profile (`data/jobs.json`, 325 rows)
 - The schema is clean: all 7 keys are present, values are non-empty with no padding, ids are unique and the file is pure ASCII.
 - There are 10 experience strings and 12 city spellings, which map to 7 cities. `test_extra.py` checks that the data contains no other strings.
@@ -26,6 +31,6 @@ How the 206 comes about: 224 rows qualify as fresher. Dedupe removes 18, and all
 
 ## Not fixing
 - 17 "Senior Software Engineer" posts say Fresher/Internship/0-x yrs. The spec filters on experience, so they stay.
-- `load()` has no `encoding=` and uses a path relative to the working directory. Neither causes a problem today because the file is ASCII. The working-directory issue matters for the HTTP endpoint in Issue 2.
+- `load()` has no `encoding=`. This is harmless because the file is ASCII. Its default path depends on the working directory, but `server.py` and the tests pass an absolute path.
 - `min_years("up to 2 years")` would give 2. No such string exists in the data.
 - Only `utm_*` tracking params are removed (not `gclid`, `fbclid`, ...), because only `utm_source` appears in the data.
