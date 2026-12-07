@@ -1,11 +1,10 @@
 """GET /jobs?city=Pune&q=analyst -> JSON from search(), newest first. Run: python -m jobfeed.server [port]"""
 import json, sys
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 from jobfeed.feed import load, search
 
-JOBS = load(Path(__file__).resolve().parent.parent / "data" / "jobs.json")  # not CWD-relative
+JOBS = load()
 
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):

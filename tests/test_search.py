@@ -1,6 +1,7 @@
 import json, threading
 from http.client import HTTPConnection
 from http.server import ThreadingHTTPServer
+from pathlib import Path
 from jobfeed.feed import fresher_feed, is_fresher, search
 from jobfeed.server import JOBS, Handler
 
@@ -28,6 +29,11 @@ def test_fresher_only_flag():
     everyone = search(JOBS, fresher_only=False)
     assert len(everyone) > len(search(JOBS))
     assert not all(is_fresher(j) for j in everyone)
+
+def test_web_feed_json_is_in_sync_with_python():
+    # fails if cleaning logic changes and nobody reran `python -m jobfeed.feed`
+    path = Path(__file__).parent.parent / "web" / "feed.json"
+    assert json.loads(path.read_text()) == search(JOBS)
 
 def test_http_endpoint():
     srv = ThreadingHTTPServer(("127.0.0.1", 0), Handler)  # port 0 = any free port
